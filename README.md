@@ -5,7 +5,7 @@
 A Hyprland desktop built to replace GNOME without losing what GNOME did well.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
-![Views](https://hits.sh/github.com/Wolfi-OwO/hypr-desktop.svg?label=views&color=2f6f9f)
+![Views](https://www.woofi-developments.at/api/views/hypr-desktop.svg)
 
 </div>
 
