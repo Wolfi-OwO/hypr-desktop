@@ -229,7 +229,7 @@ mkdir -p ~/.config ~/.local/bin ~/.config/systemd/user
 
 for d in "${DEPLOY_CONFIG_DIRS[@]}"; do
     backup_if_exists "$HOME/.config/$d"
-    cp -r "config/$d" ~/.config/
+    cp -R "config/$d" ~/.config/
 done
 
 # fontconfig is deliberately NOT in the loop above: unlike hypr/quickshell/
