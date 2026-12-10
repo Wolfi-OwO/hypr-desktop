@@ -1,0 +1,5 @@
+# SC2337: the grep -q checks run on short command output, so the SIGPIPE race the rule warns about cannot trigger.
+# SC1090: the test files source scripts by a path built at run time.
+# SC2034: THEME in hypr-places-menu is read by the rofi call through the environment.
+# SC2088: install.sh prints "~/.local/bin" as message text, it is not used as a path.
+disable=SC2337,SC1090,SC2034,SC2088
