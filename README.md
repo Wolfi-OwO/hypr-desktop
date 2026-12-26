@@ -1,6 +1,8 @@
+<p align="center"><img src=".github/brand/cover.png" alt="hypr-desktop" width="100%"></p>
+
 <div align="center">
 
-# hypr-desktop
+# <img src=".github/brand/icon.svg" width="32" height="32" alt=""> hypr-desktop
 
 A Hyprland desktop built to replace GNOME without losing what GNOME did well.
 
