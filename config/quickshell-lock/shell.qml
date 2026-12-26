@@ -24,7 +24,7 @@ ShellRoot {
     property real started: 0
 
     // How long the spinner stays at least, even though PAM answers in ~80 ms.
-    readonly property int holdRight: 700
+    readonly property int holdRight: 550
     readonly property int holdWrong: 450
 
     function submit() {
@@ -60,16 +60,16 @@ ShellRoot {
             status.running = true;
         }
     }
-    // Ring closes, field fades, then the session unlocks over the curtain, which
+    // Field becomes a circle, a checkmark draws, everything fades, then the session unlocks over the curtain, which
     // shows the same picture and dissolves it into the desktop.
     SequentialAnimation {
         id: leave
-        PauseAnimation { duration: 260 }
+        PauseAnimation { duration: 750 }
         ScriptAction { script: { root.phase = "leaving"; bare.running = true; } }
         PauseAnimation { duration: 260 }
         ScriptAction { script: done.running = true }
     }
-    Process { id: bare; command: ["qs", "-c", root.home + "/.config/quickshell", "ipc", "call", "lockfx", "bare"] }
+    Process { id: bare; command: ["sh", "-c", "q() { timeout 0.5 qs -c \"$HOME/.config/quickshell\" ipc call lockfx \"$@\"; }; q cover false; q bare"] }
     Process {
         id: done
         command: ["touch", root.run + "/qs-lock.ok"]
@@ -163,7 +163,10 @@ ShellRoot {
                 Rectangle {
                     id: field
                     property real nudge: 0
-                    width: 243; height: 43; radius: 10
+                    readonly property bool done: root.phase === "accepted" || root.phase === "leaving"
+                    width: done ? height : 243; height: 43; radius: done ? height / 2 : 10
+                    Behavior on width { NumberAnimation { duration: 340; easing.type: Easing.InOutCubic } }
+                    Behavior on radius { NumberAnimation { duration: 340; easing.type: Easing.InOutCubic } }
                     x: (parent.width - width) / 2 + nudge
                     y: parent.height / 2 + 98 - height / 2
                     color: root.theme.inner || "#c0241d2f"
@@ -213,8 +216,8 @@ ShellRoot {
                         anchors.fill: parent
                         anchors.leftMargin: 38; anchors.rightMargin: 38
                         clip: true
-                        opacity: root.phase === "typing" ? 1 : 0.6
-                        Behavior on opacity { NumberAnimation { duration: 200 } }
+                        opacity: field.done ? 0 : root.phase === "typing" ? 1 : 0.6
+                        Behavior on opacity { NumberAnimation { duration: 140 } }
                         Row {
                             id: dots
                             spacing: 5
@@ -232,12 +235,46 @@ ShellRoot {
                         }
                     }
 
+                    // Drawn stroke by stroke once the circle has formed.
+                    Shape {
+                        id: check
+                        anchors.centerIn: parent
+                        width: 22; height: 22
+                        preferredRendererType: Shape.CurveRenderer
+                        property real drawn: 0
+                        visible: drawn > 0
+                        states: State { when: field.done; PropertyChanges { check.drawn: 1 } }
+                        transitions: Transition {
+                            to: "*"
+                            SequentialAnimation {
+                                PauseAnimation { duration: 240 }
+                                NumberAnimation { property: "drawn"; duration: 280; easing.type: Easing.OutCubic }
+                            }
+                        }
+                        ShapePath {
+                            strokeColor: root.theme.blue || "#5bcefa"
+                            strokeWidth: 3
+                            fillColor: "transparent"
+                            capStyle: ShapePath.RoundCap
+                            joinStyle: ShapePath.RoundJoin
+                            startX: 4; startY: 11.5
+                            PathLine {
+                                x: 4 + 5 * Math.min(1, check.drawn / 0.35)
+                                y: 11.5 + 5 * Math.min(1, check.drawn / 0.35)
+                            }
+                            PathLine {
+                                x: check.drawn < 0.35 ? 4 + 5 * check.drawn / 0.35 : 9 + 9.5 * (check.drawn - 0.35) / 0.65
+                                y: check.drawn < 0.35 ? 11.5 + 5 * check.drawn / 0.35 : 16.5 - 10.5 * (check.drawn - 0.35) / 0.65
+                            }
+                        }
+                    }
+
                     Item {
                         id: spinner
                         width: 20; height: 20
                         anchors.right: parent.right; anchors.rightMargin: 12
                         anchors.verticalCenter: parent.verticalCenter
-                        readonly property bool shown: root.phase !== "typing"
+                        readonly property bool shown: root.phase === "checking"
                         visible: opacity > 0
                         opacity: shown ? 1 : 0
                         scale: shown ? 1 : 0.6
@@ -255,8 +292,7 @@ ShellRoot {
                                 PathAngleArc {
                                     centerX: 10; centerY: 10; radiusX: 8; radiusY: 8
                                     startAngle: -90
-                                    sweepAngle: root.phase === "accepted" || root.phase === "leaving" ? 360 : 100
-                                    Behavior on sweepAngle { NumberAnimation { duration: 240; easing.type: Easing.InOutCubic } }
+                                    sweepAngle: 100
                                 }
                             }
                         }

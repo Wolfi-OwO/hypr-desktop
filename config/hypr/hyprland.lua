@@ -703,9 +703,9 @@ hl.bind("CTRL + Print",  hl.dsp.exec_cmd("/home/woofi/.local/bin/hypr-screenshot
 hl.bind(mainMod .. " + V", hl.dsp.exec_cmd("qs ipc call clipboard toggle"))
 
 -- ---- Media & brightness (hardware keys) -------------------------------
-hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+ && qs ipc call bar refresh"), { locked = true, repeating = true })
-hl.bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- && qs ipc call bar refresh"),      { locked = true, repeating = true })
-hl.bind("XF86AudioMute",         hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && qs ipc call bar refresh"),     { locked = true })
+hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+ && { qs ipc call osd volume; qs ipc call bar refresh; }"), { locked = true, repeating = true })
+hl.bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- && { qs ipc call osd volume; qs ipc call bar refresh; }"),      { locked = true, repeating = true })
+hl.bind("XF86AudioMute",         hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && { qs ipc call osd volume; qs ipc call bar refresh; }"),     { locked = true })
 hl.bind("XF86AudioMicMute",      hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),   { locked = true })
 -- Night light overrides. hyprsunset follows a schedule (hyprsunset.conf); these
 -- are for the times you want to overrule it -- editing photos in the evening,
@@ -726,8 +726,8 @@ hl.bind(mainMod .. " + SHIFT + T",
 hl.bind(mainMod .. " + SHIFT + N",
     hl.dsp.exec_cmd([[bash -c 'hyprctl hyprsunset temperature | grep -q "^6500\\|identity" && hyprctl hyprsunset temperature 4000 || hyprctl hyprsunset identity']]))
 
-hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+ && qs ipc call bar refresh"),                  { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%- && qs ipc call bar refresh"),                  { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+ && { qs ipc call osd brightness; qs ipc call bar refresh; }"),                  { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%- && { qs ipc call osd brightness; qs ipc call bar refresh; }"),                  { locked = true, repeating = true })
 
 hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("qs ipc call media next"),      { locked = true })
 hl.bind("XF86AudioPause", hl.dsp.exec_cmd("qs ipc call media playPause"), { locked = true })
@@ -929,4 +929,11 @@ hl.layer_rule({
     match   = { namespace = "^lock-curtain$" },
     no_anim = true,
     blur    = false,
+})
+
+-- The volume and brightness bar fades itself (Osd.qml).
+hl.layer_rule({
+    name    = "osd-no-anim",
+    match   = { namespace = "^qs-osd$" },
+    no_anim = true,
 })

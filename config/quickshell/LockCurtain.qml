@@ -48,6 +48,7 @@ Scope {
     function open() {
         if (!covered) return;
         covered = false;
+        bareField = true;
         pending = false;
         animating = false;
         watchdog.stop();
@@ -157,7 +158,8 @@ Scope {
                     source: curtain.artSource
                 }
                 Rectangle {
-                    visible: !curtain.bareField
+                    opacity: curtain.bareField ? 0 : 1
+                    Behavior on opacity { NumberAnimation { duration: 140 } }
                     width: 243; height: 43; radius: 10
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: parent.height / 2 + 98 - height / 2

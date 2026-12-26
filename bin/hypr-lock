@@ -104,25 +104,29 @@ else
     fx cover false 9>&- &
 fi
 
-# Super+L uses the Quickshell lock (dots stay, spinner, dissolve). It counts as
+# Every lock (Super+L, idle, suspend, login) uses the Quickshell lock (dots stay, spinner, dissolve). It counts as
 # done only if it wrote its ok marker; otherwise hyprlock takes over the session.
 # "touch ~/.config/hypr/use-hyprlock" switches it off.
+# The three echoed lines are hyprlock's own wording: hypr-lock-sleep-gate reads
+# them from the hypridle journal to hold suspend until the session is locked.
 qs_lock() {
     local run="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}" pid i
     rm -f "$run/qs-lock.locked" "$run/qs-lock.ok"
+    echo "Locking session"
     qs -p "$HOME/.config/quickshell-lock" >> "$LOG" 2>&1 9>&- &
     pid=$!
-    for ((i = 0; i < 30; i++)); do
+    for ((i = 0; i < 40; i++)); do
         [ -e "$run/qs-lock.locked" ] && break
         kill -0 "$pid" 2>/dev/null || break
         sleep 0.1
     done
-    [ -e "$run/qs-lock.locked" ] || kill "$pid" 2>/dev/null
+    if [ -e "$run/qs-lock.locked" ]; then echo "onLockLocked called"; else kill "$pid" 2>/dev/null; fi
     wait "$pid"
-    [ -e "$run/qs-lock.ok" ]
+    [ -e "$run/qs-lock.ok" ] || return 1
+    echo "Unlocked, exiting"
 }
 
-if $animate && [ ! -e "$HOME/.config/hypr/use-hyprlock" ] && qs_lock; then
+if [ ! -e "$HOME/.config/hypr/use-hyprlock" ] && qs_lock; then
     rc=0
 else
     log "run hyprlock"
