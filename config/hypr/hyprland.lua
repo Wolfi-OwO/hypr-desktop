@@ -64,7 +64,7 @@ local runDialog   = "rofi -show run"
 -- distinguishes lock_cmd (which it runs on idle) from on_lock_cmd (which it
 -- runs when logind signals a lock), and only the former was configured -- so
 -- the keybind silently locked nothing at all.
-local lock        = "/home/woofi/.local/bin/hypr-lock"
+local lock        = "/home/woofi/.local/bin/hypr-lock --animate"
 local browser     = "brave"
 
 
@@ -252,6 +252,8 @@ hl.config({
     misc = {
         -- Quickshell draws the wallpaper, so the built-in ones are off.
         force_default_wallpaper = 0,
+        -- Lets hyprlock take over a session whose lock screen died (hypr-lock's fallback).
+        allow_session_lock_restore = true,
         disable_hyprland_logo   = true,
 
         -- The random splash line, off.
@@ -918,4 +920,13 @@ hl.layer_rule({
     name  = "no-blur-on-quickshell-panels",
     match = { namespace = "^qs-.*$" },
     blur  = false,
+})
+
+-- The lock fade animates itself (LockCurtain.qml); Hyprland's own layer fade or
+-- blur on top of it only makes it uneven.
+hl.layer_rule({
+    name    = "lock-curtain",
+    match   = { namespace = "^lock-curtain$" },
+    no_anim = true,
+    blur    = false,
 })

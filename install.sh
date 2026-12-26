@@ -85,7 +85,7 @@ backup_if_exists() {
 # fontconfig file (see step 2 for why that one isn't a whole-directory
 # copy) -- named once here and reused so the preflight conflict scan and
 # the actual deploy loop can't drift apart.
-DEPLOY_CONFIG_DIRS=(hypr quickshell nvim mosquitto)
+DEPLOY_CONFIG_DIRS=(hypr quickshell quickshell-lock nvim mosquitto)
 FONTCONF_TARGET="$HOME/.config/fontconfig/conf.d/50-math-symbol-fallback.conf"
 
 show_not_done() {
@@ -122,7 +122,7 @@ info "Packages via pacman:"
 info "  hyprland hyprlock xdg-desktop-portal-hyprland qt6-declarative qt6-wayland"
 info "  mosquitto"
 info "  wireplumber brightnessctl bluez-utils networkmanager iw jq grim slurp swappy wl-clipboard cliphist rofi wlogout kitty nautilus"
-info "  evolution-data-server gnome-online-accounts python-gobject python-dateutil"
+info "  evolution-data-server gnome-online-accounts python-gobject python-cairo python-dateutil"
 info "  ttf-firacode-nerd noto-fonts noto-fonts-emoji"
 info "  (only if you say yes at the step 1 prompt) neovim ripgrep fd nodejs npm python jdk21-openjdk go"
 info "Packages via $AUR (AUR): quickshell ttf-unifont"
@@ -195,7 +195,7 @@ sudo pacman -S --needed wireplumber brightnessctl bluez-utils networkmanager \
                         rofi wlogout kitty nautilus
 
 sudo pacman -S --needed evolution-data-server gnome-online-accounts \
-                        python-gobject python-dateutil
+                        python-gobject python-cairo python-dateutil
 
 sudo pacman -S --needed ttf-firacode-nerd noto-fonts noto-fonts-emoji
 

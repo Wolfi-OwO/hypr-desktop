@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# The one message line under the password field: lockout, Caps Lock, tries left.
+# One script, one owner -- two labels would overlap when both conditions hold.
+# HYPR_CAPS_GLOB is only for testing: a nested compositor cannot light the LED.
+# Colours follow the theme hypr-appearance wrote into hyprlock.conf.
+red='#ff8fa8'; yellow='#f7d9a0'; soft='#d3c5dd'
+if grep -q 'lock-light' "$HOME/.config/hypr/hyprlock.conf"; then red='#b81d3e'; yellow='#8a5a00'; soft='#55485f'; fi
+
+caps=0
+for led in ${HYPR_CAPS_GLOB:-/sys/class/leds/*::capslock/brightness}; do
+    [ -r "$led" ] && [ "$(<"$led")" != 0 ] && caps=1
+done
+
+locked=$(/home/woofi/.local/bin/hypr-faillock-countdown)
+if [ -n "$locked" ]; then
+    printf '<span foreground="%s">Zu viele Versuche. %s</span>\n' "$red" "$locked"
+    exit 0
+fi
+
+out=""
+[ "$caps" = 1 ] && out='<span foreground="'"$yellow"'"><span font_family="FiraCode Nerd Font">󰘲</span>  Feststelltaste ist aktiviert</span>'
+
+# Valid failures of the last 15 minutes (faillock defaults: 3 tries, then 10 minutes).
+n=$(faillock --user "$(id -un)" 2>/dev/null |
+    awk -v since="$(date -d '-900 sec' '+%F %T')" '$NF=="V" && ($1" "$2) >= since' | wc -l)
+if [ "$n" -gt 0 ] && [ "$n" -lt 3 ]; then
+    left=$((3 - n)); word="Versuche"; [ "$left" = 1 ] && word="Versuch"
+    msg="<span foreground=\"$soft\">Noch $left $word, dann 10 Minuten Sperre</span>"
+    out="${out:+$out
+}$msg"
+fi
+printf '%s\n' "$out"

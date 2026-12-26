@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# One battery line: a single icon that says charging or not, then the level.
+c=$(cat /sys/class/power_supply/BAT0/capacity 2>/dev/null) || exit 0
+if [ "$(cat /sys/class/power_supply/BAT0/status)" = Charging ]; then icon=󰂄
+elif [ "$c" -lt 20 ]; then icon=󰁻
+else icon=󰁹; fi
+printf '%s  %s %%\n' "$icon" "$c"

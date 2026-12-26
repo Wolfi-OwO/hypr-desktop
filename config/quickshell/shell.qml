@@ -22,6 +22,9 @@ ShellRoot {
     // readable). Quickshell is therefore the notification daemon.
     NotificationCenter { id: notifCentre }
 
+    // Fade into and out of the lock screen, driven by ~/.local/bin/hypr-lock.
+    LockCurtain {}
+
     // Brief overlay when the laptop starts charging (its own file; see
     // ChargeIndicator.qml for why).
     ChargeIndicator { id: chargeIndicator }
