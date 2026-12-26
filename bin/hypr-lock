@@ -84,5 +84,50 @@ log "flock acquired"
 
 # fd 9 stays open for the lifetime of hyprlock, so the lock is held until it
 # exits. exec replaces this shell, keeping the descriptor.
-log "exec hyprlock"
-exec hyprlock "$@"
+# --animate (Super+L) fades the desktop out while hyprlock starts. Idle and
+# suspend locks do not fade: the curtain is only placed behind them, so that
+# unlocking has something to fade from. The shell being down changes nothing.
+animate=false
+if [ "${1:-}" = "--animate" ]; then animate=true; shift; fi
+fx() { timeout 0.5 qs -c "$HOME/.config/quickshell" ipc call lockfx "$@" >/dev/null 2>&1; }
+art="$HOME/.local/bin/hypr-lock-art"
+if $animate; then
+    # the shell redraws the picture every minute; only do it here if it missed one
+    [[ "$(cat "$HOME/.cache/hypr/lock-art.png.key" 2>/dev/null)" == "$(date '+%F %H:%M') "* ]] ||
+        timeout 2 "$art" >/dev/null 2>&1
+    fx cover true 9>&- &
+    # hyprlock needs ~0.3 s to appear; this lets the fade finish before it does
+    sleep 0.12
+else
+    # idle, suspend and login locks never wait; hyprlock redraws within a second
+    "$art" >/dev/null 2>&1 9>&- &
+    fx cover false 9>&- &
+fi
+
+# Super+L uses the Quickshell lock (dots stay, spinner, dissolve). It counts as
+# done only if it wrote its ok marker; otherwise hyprlock takes over the session.
+# "touch ~/.config/hypr/use-hyprlock" switches it off.
+qs_lock() {
+    local run="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}" pid i
+    rm -f "$run/qs-lock.locked" "$run/qs-lock.ok"
+    qs -p "$HOME/.config/quickshell-lock" >> "$LOG" 2>&1 9>&- &
+    pid=$!
+    for ((i = 0; i < 30; i++)); do
+        [ -e "$run/qs-lock.locked" ] && break
+        kill -0 "$pid" 2>/dev/null || break
+        sleep 0.1
+    done
+    [ -e "$run/qs-lock.locked" ] || kill "$pid" 2>/dev/null
+    wait "$pid"
+    [ -e "$run/qs-lock.ok" ]
+}
+
+if $animate && [ ! -e "$HOME/.config/hypr/use-hyprlock" ] && qs_lock; then
+    rc=0
+else
+    log "run hyprlock"
+    hyprlock "$@"
+    rc=$?
+fi
+fx open
+exit "$rc"

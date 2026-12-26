@@ -57,7 +57,12 @@ $text     = rgb(241c2e)
 $subtext  = rgb(55485f)
 $mauve    = rgb(c22e7d)
 $lavender = rgb(0d6f9e)
-$inner    = rgba(255, 255, 255, 0.72)'
+$inner    = rgba(255, 255, 255, 0.72)
+$line     = rgba(36, 28, 46, 0.35)
+$red      = rgb(b81d3e)
+$blue     = rgb(0d6f9e)
+$yellow   = rgb(8a5a00)
+$shadow   = rgba(255, 255, 255, 0.6)'
     else
         block='$wallpaper = '"$HOME"'/.local/share/backgrounds/lock-dark.png
 $base     = rgb(241d2f)
@@ -65,7 +70,12 @@ $text     = rgb(fdf6fb)
 $subtext  = rgb(d3c5dd)
 $mauve    = rgb(f279b9)
 $lavender = rgb(5bcefa)
-$inner    = rgba(36, 29, 47, 0.75)'
+$inner    = rgba(36, 29, 47, 0.75)
+$line     = rgba(253, 246, 251, 0.28)
+$red      = rgb(ff8fa8)
+$blue     = rgb(5bcefa)
+$yellow   = rgb(f7d9a0)
+$shadow   = rgba(14, 16, 23, 0.6)'
     fi
 
     # awk rather than sed: the block is multi-line and contains characters that

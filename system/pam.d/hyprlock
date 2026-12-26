@@ -1,0 +1,20 @@
+#%PAM-1.0
+# hyprlock only. The auth lines are system-login + system-auth written out so
+# pam_unix and pam_faillock can carry "nodelay": their 2 s penalty made a wrong password feel like
+# a hang (measured 1.8-2.5 s against 45 ms). Guessing is still limited by
+# pam_faillock below. Keep a root shell open while installing it.
+auth        required                    pam_shells.so
+auth        requisite                   pam_nologin.so
+auth        required                    pam_faillock.so      preauth nodelay
+-auth       [success=2 default=ignore]  pam_systemd_home.so
+auth        [success=1 default=bad]     pam_unix.so          try_first_pass nullok nodelay
+auth        [default=die]               pam_faillock.so      authfail nodelay
+auth        optional                    pam_permit.so
+auth        required                    pam_env.so
+auth        required                    pam_faillock.so      authsucc nodelay
+-auth       optional                    pam_gnome_keyring.so
+account     include     system-login
+password    include     system-login
+session     optional    pam_keyinit.so    force revoke
+session     include     system-login
+-session    optional    pam_gnome_keyring.so    auto_start

@@ -148,7 +148,7 @@ dpms_toggle() {
 # touch the output's existence, and 2026-08-10 already measured it can
 # converge on its own).
 modeset_cycle() {
-    if pgrep -x hyprlock >/dev/null 2>&1; then
+    if pgrep -x hyprlock >/dev/null 2>&1 || pgrep -f 'quickshell-loc[k]' >/dev/null 2>&1; then
         log "modeset_cycle: skipped -- hyprlock owns eDP-1 right now, disabling it would kill the lock surface (2026-08-26 lockdead repro)"
         return 0
     fi

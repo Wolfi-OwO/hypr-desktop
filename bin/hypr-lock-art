@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Draw everything on the lock screen that is not interactive into one picture.
+
+hyprlock loads pictures before its first frame but draws text some 0.3 s later,
+so clock, date and greeting used to pop in. The same file is shown by
+LockCurtain.qml during the fade, so both hold identical pixels.
+
+Prints the picture's path (hyprlock's reload_cmd wants that) and redraws only
+when the minute or the theme changed. Sizes and positions are physical pixels on
+the 2880x1800 panel, measured from the centre with y pointing up, as in
+hyprlock.conf.
+"""
+import datetime
+import os
+
+HOME = os.path.expanduser("~")
+OUT = f"{HOME}/.cache/hypr/lock-art.png"
+KEY = OUT + ".key"
+W, H = 2880, 1800
+DAYS = "Montag Dienstag Mittwoch Donnerstag Freitag Samstag Sonntag".split()
+MONTHS = ("Januar Februar März April Mai Juni Juli August September Oktober "
+          "November Dezember").split()
+
+
+def theme():
+    with open(f"{HOME}/.config/hypr/hyprlock.conf", encoding="utf-8") as f:
+        return "light" if "lock-light" in f.read() else "dark"
+
+
+def draw(now, mode):
+    import cairo
+    import gi
+    gi.require_version("PangoCairo", "1.0")
+    gi.require_version("GdkPixbuf", "2.0")
+    gi.require_version("Gdk", "3.0")
+    from gi.repository import Gdk, GdkPixbuf, Pango, PangoCairo
+
+    text, soft, shadow = (((36, 28, 46), (85, 72, 95), (255, 255, 255)) if mode == "light"
+                          else ((253, 246, 251), (211, 197, 221), (14, 16, 23)))
+    surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
+    cr = cairo.Context(surface)
+    # Everything shrinks towards the centre; the password fields use the same factor.
+    cr.translate(W / 2, H / 2)
+    cr.scale(0.8, 0.8)
+    cr.translate(-W / 2, -H / 2)
+
+    def write(string, font, y, colour, shaded):
+        layout = PangoCairo.create_layout(cr)
+        layout.set_font_description(Pango.FontDescription(font))
+        layout.set_text(string, -1)
+        w, h = layout.get_pixel_size()
+        x, top = (W - w) / 2, H / 2 - y - h / 2
+        if shaded:  # a few faint offset copies stand in for hyprlock's blurred shadow
+            cr.set_source_rgba(*(c / 255 for c in shadow), 0.09)
+            for dx in (-4, 0, 4):
+                for dy in (-2, 2, 6):
+                    cr.move_to(x + dx, top + dy)
+                    PangoCairo.show_layout(cr, layout)
+        cr.set_source_rgb(*(c / 255 for c in colour))
+        cr.move_to(x, top)
+        PangoCairo.show_layout(cr, layout)
+
+    def picture(path, size, y, rounded=False):
+        buf = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, size, size, True)
+        x, top = (W - size) / 2, H / 2 - y - size / 2
+        cr.save()
+        if rounded:
+            cr.arc(x + size / 2, top + size / 2, size / 2, 0, 6.2832)
+            cr.clip()
+        Gdk.cairo_set_source_pixbuf(cr, buf, x, top)
+        cr.paint()
+        cr.restore()
+
+    hour = now.hour
+    hello = ("Gute Nacht" if hour < 5 else "Guten Morgen" if hour < 11
+             else "Guten Tag" if hour < 18 else "Guten Abend")
+
+    write(now.strftime("%H:%M"), "Adwaita Sans Light 190", 520, text, True)
+    write(f"{DAYS[now.weekday()]}, {now.day}. {MONTHS[now.month - 1]}", "Adwaita Sans 34", 340, soft, True)
+    picture(f"{HOME}/.local/share/backgrounds/lock-ring.png", 328, 74)
+    try:
+        picture(f"/var/lib/AccountsService/icons/{os.environ.get('USER', 'woofi')}", 224, 55, rounded=True)
+    except Exception:  # no avatar is no reason to lose the clock
+        pass
+    write(f"{hello}, {os.environ.get('USER', 'woofi')}", "Adwaita Sans 36", -125, text, False)
+    return surface
+
+
+def main():
+    now = datetime.datetime.now()
+    mode = theme()
+    key = f"{now:%F %H:%M} {mode} {os.path.getmtime(__file__)}"
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    try:
+        with open(KEY, encoding="utf-8") as f:
+            fresh = f.read() == key and os.path.exists(OUT)
+    except OSError:
+        fresh = False
+    if not fresh:
+        try:
+            tmp = f"{OUT}.{os.getpid()}"
+            draw(now, mode).write_to_png(tmp)
+            os.replace(tmp, OUT)
+            with open(KEY, "w", encoding="utf-8") as f:
+                f.write(key)
+        except Exception:
+            # A missing picture is honest; one showing an old time is not.
+            if os.path.exists(OUT):
+                os.remove(OUT)
+            raise
+    print(OUT)
+
+
+if __name__ == "__main__":
+    main()

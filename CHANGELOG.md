@@ -4,6 +4,8 @@ All notable changes to this project, taken from the commit history.
 
 ## 2026-12
 
+- Added a Super+L lock screen that keeps the typed dots while checking, shows a spinner and dissolves into the desktop, with hyprlock as the fallback
+- Redesigned the hyprlock screen: faster wrong-password answer, Caps Lock and tries-left messages
 - Added the shared Security workflow (#7)
 - Switched the views badge to the visitor count that leaves me out (#6)
 - Added an anonymous views counter badge to the README (#4)
