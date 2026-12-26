@@ -31,11 +31,14 @@ Scope {
     property string artSource: artUrl
     readonly property string artUrl: "file://" + Quickshell.env("HOME") + "/.cache/hypr/lock-art.png"
 
-    // The qs lock fades its own field out before unlocking; this one must not come back.
-    property bool bareField: false
+
+    // The look-alike password field, only for the animated fade. It is its own
+    // surface so it can be unmapped once the lock is up: unmapping works under
+    // the lock, redrawing does not, and a stale copy flashed up on unlock.
+    property bool fieldUp: false
 
     function cover(animated) {
-        bareField = false;
+        fieldUp = animated;
         openAnim.stop();
         covered = true;
         animating = animated;
@@ -48,7 +51,7 @@ Scope {
     function open() {
         if (!covered) return;
         covered = false;
-        bareField = true;
+        fieldUp = false;
         pending = false;
         animating = false;
         watchdog.stop();
@@ -82,7 +85,7 @@ Scope {
         target: "lockfx"
         function cover(animated: bool): void { curtain.cover(animated) }
         function open(): void { curtain.open() }
-        function bare(): void { curtain.bareField = true }
+        function bare(): void { curtain.fieldUp = false }
     }
 
     // If hypr-lock dies before it can call open, the wallpaper must not stay
@@ -126,6 +129,40 @@ Scope {
         PanelWindow {
             required property var modelData
             screen: modelData
+            // mapped after the curtain was raised, so it stacks above it
+            visible: curtain.fieldUp && !curtain.pending
+            color: "transparent"
+            exclusionMode: ExclusionMode.Ignore
+            anchors.top: true
+            margins.top: Math.round(modelData.height / 2 + 98 - 43 / 2)
+            implicitWidth: 243
+            implicitHeight: 43
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.namespace: "lock-curtain-field"
+            mask: Region {}
+
+            Rectangle {
+                anchors.fill: parent
+                opacity: curtain.amount
+                radius: 10
+                color: Theme.dark ? "#c0241d2f" : "#c0ffffff"
+                border.width: 2
+                border.color: Theme.dark ? "#47fdf6fb" : "#59241c2e"
+                Text {
+                    anchors.centerIn: parent
+                    text: "Passwort"
+                    font.family: "Adwaita Sans"
+                    font.pixelSize: 14
+                    color: Theme.dark ? "#d3c5dd" : "#55485f"
+                }
+            }
+        }
+    }
+    Variants {
+        model: Quickshell.screens
+        PanelWindow {
+            required property var modelData
+            screen: modelData
             visible: true
             color: "transparent"
             anchors { top: true; bottom: true; left: true; right: true }
@@ -143,8 +180,8 @@ Scope {
                 source: "file://" + Quickshell.env("HOME") + "/.local/share/backgrounds/lock-"
                         + (Theme.dark ? "dark" : "light") + ".png"
             }
-            // The same picture hyprlock shows, and its password field drawn to
-            // match (600x100 physical px at 245 below centre), so nothing pops in.
+            // The same picture the lock shows. No password field here: this surface
+            // cannot redraw under the lock, so a copy flashed up again on unlock.
             // It trails the wallpaper a little and drifts 18 px into place.
             Item {
                 width: parent.width
@@ -156,23 +193,6 @@ Scope {
                     anchors.fill: parent
                     cache: false
                     source: curtain.artSource
-                }
-                Rectangle {
-                    opacity: curtain.bareField ? 0 : 1
-                    Behavior on opacity { NumberAnimation { duration: 140 } }
-                    width: 243; height: 43; radius: 10
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: parent.height / 2 + 98 - height / 2
-                    color: Theme.dark ? "#b815111c" : "#b8ffffff"
-                    border.width: 2
-                    border.color: Theme.dark ? "#47fdf6fb" : "#59241c2e"
-                    Text {
-                        anchors.centerIn: parent
-                        text: "Passwort"
-                        font.family: "Adwaita Sans"
-                        font.pixelSize: 14
-                        color: Theme.dark ? "#d3c5dd" : "#55485f"
-                    }
                 }
             }
         }

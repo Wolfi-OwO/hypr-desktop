@@ -65,11 +65,11 @@ ShellRoot {
     SequentialAnimation {
         id: leave
         PauseAnimation { duration: 750 }
-        ScriptAction { script: { root.phase = "leaving"; bare.running = true; } }
+        ScriptAction { script: { root.phase = "leaving"; place.running = true; } }
         PauseAnimation { duration: 260 }
         ScriptAction { script: done.running = true }
     }
-    Process { id: bare; command: ["sh", "-c", "q() { timeout 0.5 qs -c \"$HOME/.config/quickshell\" ipc call lockfx \"$@\"; }; q cover false; q bare"] }
+    Process { id: place; command: ["sh", "-c", "q() { timeout 0.5 qs -c \"$HOME/.config/quickshell\" ipc call lockfx \"$@\"; }; q cover false"] }
     Process {
         id: done
         command: ["touch", root.run + "/qs-lock.ok"]
@@ -133,7 +133,7 @@ ShellRoot {
     Timer { interval: 300; repeat: true; running: true; triggeredOnStart: true; onTriggered: status.running = true }
     Timer { interval: 3000; repeat: true; running: true; triggeredOnStart: true; onTriggered: { power.running = true; keymap.running = true; } }
 
-    Process { id: locked; command: ["touch", root.run + "/qs-lock.locked"] }
+    Process { id: locked; command: ["sh", "-c", "touch \"$XDG_RUNTIME_DIR/qs-lock.locked\"; timeout 0.5 qs -c \"$HOME/.config/quickshell\" ipc call lockfx bare"] }
 
     WlSessionLock {
         id: lock
