@@ -4,6 +4,8 @@ All notable changes to this project, taken from the commit history.
 
 ## 2026-12
 
+- Fixed the password field flashing up after unlock or going missing while locking
+- Fixed the profile picture disappearing from the lock screen
 - Added a volume and brightness bar at the bottom centre for the hardware keys
 - Used the new lock screen for login, idle and suspend too, with a checkmark after a correct password
 - Added a Super+L lock screen that keeps the typed dots while checking, shows a spinner and dissolves into the desktop, with hyprlock as the fallback

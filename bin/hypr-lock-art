@@ -12,6 +12,7 @@ hyprlock.conf.
 """
 import datetime
 import os
+import sys
 
 HOME = os.path.expanduser("~")
 OUT = f"{HOME}/.cache/hypr/lock-art.png"
@@ -30,10 +31,9 @@ def theme():
 def draw(now, mode):
     import cairo
     import gi
+    gi.require_version("Pango", "1.0")
     gi.require_version("PangoCairo", "1.0")
-    gi.require_version("GdkPixbuf", "2.0")
-    gi.require_version("Gdk", "3.0")
-    from gi.repository import Gdk, GdkPixbuf, Pango, PangoCairo
+    from gi.repository import Pango, PangoCairo
 
     text, soft, shadow = (((36, 28, 46), (85, 72, 95), (255, 255, 255)) if mode == "light"
                           else ((253, 246, 251), (211, 197, 221), (14, 16, 23)))
@@ -60,14 +60,18 @@ def draw(now, mode):
         cr.move_to(x, top)
         PangoCairo.show_layout(cr, layout)
 
+    # cairo reads the PNG itself. GdkPixbuf decodes in a separate sandboxed
+    # process, which failed once (/tmp was at its quota) and lost the avatar.
     def picture(path, size, y, rounded=False):
-        buf = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, size, size, True)
+        img = cairo.ImageSurface.create_from_png(path)
         x, top = (W - size) / 2, H / 2 - y - size / 2
         cr.save()
         if rounded:
             cr.arc(x + size / 2, top + size / 2, size / 2, 0, 6.2832)
             cr.clip()
-        Gdk.cairo_set_source_pixbuf(cr, buf, x, top)
+        cr.translate(x, top)
+        cr.scale(size / img.get_width(), size / img.get_height())
+        cr.set_source_surface(img, 0, 0)
         cr.paint()
         cr.restore()
 
@@ -80,8 +84,8 @@ def draw(now, mode):
     picture(f"{HOME}/.local/share/backgrounds/lock-ring.png", 328, 74)
     try:
         picture(f"/var/lib/AccountsService/icons/{os.environ.get('USER', 'woofi')}", 224, 55, rounded=True)
-    except Exception:  # no avatar is no reason to lose the clock
-        pass
+    except Exception as e:  # no avatar is no reason to lose the clock
+        print(f"hypr-lock-art: avatar: {e}", file=sys.stderr)
     write(f"{hello}, {os.environ.get('USER', 'woofi')}", "Adwaita Sans 36", -125, text, False)
     return surface
 

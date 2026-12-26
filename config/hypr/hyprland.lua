@@ -937,3 +937,13 @@ hl.layer_rule({
     match   = { namespace = "^qs-osd$" },
     no_anim = true,
 })
+
+-- The curtain's password field is its own surface (LockCurtain.qml); it has to
+-- be drawn above the full-screen curtain.
+hl.layer_rule({
+    name    = "lock-curtain-field",
+    match   = { namespace = "^lock-curtain-field$" },
+    order   = -1,
+    no_anim = true,
+    blur    = false,
+})
