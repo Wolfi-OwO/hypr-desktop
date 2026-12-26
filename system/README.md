@@ -8,4 +8,4 @@ while you change PAM: a broken file there locks you out.
 - `tmpfiles.d/hyprlock-faillock.conf` to `/etc/tmpfiles.d/`: replace `woofi`
   with your user name, then run `sudo systemd-tmpfiles --create`.
 
-`touch ~/.config/hypr/use-hyprlock` switches Super+L back to hyprlock.
+`touch ~/.config/hypr/use-hyprlock` switches every lock back to hyprlock.

@@ -22,3 +22,4 @@ Overview 1.0 Overview.qml
 WindowThumb 1.0 WindowThumb.qml
 MinimizeBridge 1.0 MinimizeBridge.qml
 LockCurtain 1.0 LockCurtain.qml
+Osd 1.0 Osd.qml

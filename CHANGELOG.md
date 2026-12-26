@@ -4,6 +4,8 @@ All notable changes to this project, taken from the commit history.
 
 ## 2026-12
 
+- Added a volume and brightness bar at the bottom centre for the hardware keys
+- Used the new lock screen for login, idle and suspend too, with a checkmark after a correct password
 - Added a Super+L lock screen that keeps the typed dots while checking, shows a spinner and dissolves into the desktop, with hyprlock as the fallback
 - Redesigned the hyprlock screen: faster wrong-password answer, Caps Lock and tries-left messages
 - Added the shared Security workflow (#7)
