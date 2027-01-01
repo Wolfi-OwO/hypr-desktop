@@ -264,16 +264,19 @@ Scope {
     // prefix, so only the icon-provider form needs validating here.
     function resolveIcon(n) {
         if (!n) return "";
+        // Apps such as Discord send the picture as a file path, which also
+        // arrives behind the icon-provider prefix; that is a file, not a name.
+        const fromName = (v) => {
+            if (v.indexOf("/") === 0) return "file://" + v;
+            if (v.indexOf("file:") === 0) return v;
+            return Quickshell.hasThemeIcon(v) ? "image://icon/" + v : "";
+        };
         if (n.image !== "") {
-            if (n.image.indexOf("image://icon/") === 0) {
-                const name = n.image.substring("image://icon/".length);
-                return Quickshell.hasThemeIcon(name) ? n.image : "";
-            }
-            return n.image;
+            if (n.image.indexOf("image://icon/") !== 0) return n.image;
+            const found = fromName(n.image.substring("image://icon/".length));
+            if (found !== "") return found;
         }
-        if (n.appIcon !== "" && Quickshell.hasThemeIcon(n.appIcon))
-            return "image://icon/" + n.appIcon;
-        return "";
+        return n.appIcon !== "" ? fromName(n.appIcon) : "";
     }
 
     // =======================================================================
